@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -19,6 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.NotificationsNone
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -51,6 +53,7 @@ import com.gymfinder.canada.ui.theme.PrimaryOrange
 import com.gymfinder.canada.ui.theme.PrimaryText
 import com.gymfinder.canada.ui.theme.SecondaryText
 import com.gymfinder.canada.util.CityDataProvider
+import com.gymfinder.canada.viewmodel.FavoritesViewModel
 
 @Composable
 fun HomeScreen(
@@ -58,8 +61,10 @@ fun HomeScreen(
     onNavigateToExplore: (String?) -> Unit,
     onCityClick: () -> Unit,
     onGymClick: (String) -> Unit,
+    onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: HomeViewModel = viewModel()
+    viewModel: HomeViewModel = viewModel(),
+    favoritesViewModel: FavoritesViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
@@ -74,7 +79,7 @@ fun HomeScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 16.dp)
     ) {
-        // Header Row: Logo & Notification Icon
+        // Header Row: Logo, Settings & Notification Icons
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -82,19 +87,38 @@ fun HomeScreen(
         ) {
             GymLogo(iconSize = 28.dp)
 
-            IconButton(
-                onClick = { /* Notification click placeholder */ },
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(CardBackground)
-                    .border(1.dp, CardBorder, CircleShape)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.NotificationsNone,
-                    contentDescription = "Notifications",
-                    tint = PrimaryText
-                )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(
+                    onClick = onSettingsClick,
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(CardBackground)
+                        .border(1.dp, CardBorder, CircleShape)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Settings,
+                        contentDescription = "Settings",
+                        tint = PrimaryText
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(8.dp))
+
+                IconButton(
+                    onClick = { /* Notification click placeholder */ },
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(CardBackground)
+                        .border(1.dp, CardBorder, CircleShape)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.NotificationsNone,
+                        contentDescription = "Notifications",
+                        tint = PrimaryText
+                    )
+                }
             }
         }
 
@@ -173,7 +197,7 @@ fun HomeScreen(
                 GymCard(
                     gym = gym,
                     onClick = { onGymClick(gym.id) },
-                    onFavoriteClick = { /* Bookmark toggle in Part 3 */ }
+                    onFavoriteClick = { favoritesViewModel.toggleFavorite(gym.id) }
                 )
             }
         }
@@ -191,7 +215,8 @@ fun HomeScreenPreview() {
             selectedCity = CityDataProvider.defaultCity,
             onNavigateToExplore = {},
             onCityClick = {},
-            onGymClick = {}
+            onGymClick = {},
+            onSettingsClick = {}
         )
     }
 }

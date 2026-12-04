@@ -56,4 +56,11 @@ class GymDetailsViewModel(
     fun selectTab(tabIndex: Int) {
         _uiState.update { it.copy(selectedTab = tabIndex) }
     }
+
+    fun deleteGym(gymId: String, onSuccess: () -> Unit) {
+        viewModelScope.launch {
+            repository.deleteGym(gymId)
+            onSuccess()
+        }
+    }
 }

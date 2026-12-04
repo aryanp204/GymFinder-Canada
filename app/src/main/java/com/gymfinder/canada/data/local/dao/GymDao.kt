@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Update
 import com.gymfinder.canada.data.local.entity.GymEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -44,4 +45,13 @@ interface GymDao {
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     fun insertAll(gyms: List<GymEntity>): List<Long>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    fun insertGym(gym: GymEntity): Long
+
+    @Update
+    fun updateGym(gym: GymEntity): Int
+
+    @Query("DELETE FROM gyms WHERE id = :id")
+    fun deleteGymById(id: String): Int
 }
