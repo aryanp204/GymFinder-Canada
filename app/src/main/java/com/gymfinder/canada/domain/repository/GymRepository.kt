@@ -18,4 +18,7 @@ interface GymRepository {
     ): Flow<List<Gym>>
     fun getGymCountByCity(cityId: String): Flow<Int>
     fun getTotalGymCount(): Flow<Int>
+    suspend fun insertGym(gym: Gym)
+    suspend fun updateGym(gym: Gym)
+    suspend fun deleteGym(id: String)
 }

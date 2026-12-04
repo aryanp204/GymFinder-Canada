@@ -25,19 +25,24 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Female
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.HotTub
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Pool
 import androidx.compose.material.icons.filled.Shower
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Wifi
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Tab
@@ -45,10 +50,14 @@ import androidx.compose.material3.TabRow
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -71,18 +80,28 @@ import com.gymfinder.canada.ui.theme.SecondaryBackground
 import com.gymfinder.canada.ui.theme.SecondaryText
 import com.gymfinder.canada.util.CurrencyFormatter
 import com.gymfinder.canada.util.ImageResolver
+import com.gymfinder.canada.viewmodel.CompareViewModel
+import com.gymfinder.canada.viewmodel.FavoritesViewModel
 import com.gymfinder.canada.viewmodel.GymDetailsViewModel
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun GymDetailsScreen(
     gymId: String,
+    onEditClick: (String) -> Unit,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: GymDetailsViewModel = viewModel()
+    viewModel: GymDetailsViewModel = viewModel(),
+    favoritesViewModel: FavoritesViewModel = viewModel(),
+    compareViewModel: CompareViewModel = viewModel()
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
+    val favState by favoritesViewModel.uiState.collectAsState()
+    val isFav = remember(favState.favoriteGyms, gymId) { favState.favoriteGyms.any { it.id == gymId } }
+
+    var isMenuExpanded by remember { mutableStateOf(false) }
+    var showDeleteConfirmDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(gymId) {
         viewModel.loadGymDetails(gymId)
@@ -90,9 +109,7 @@ fun GymDetailsScreen(
 
     if (uiState.isLoading) {
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MainBackground),
+            modifier = Modifier.fillMaxSize().background(MainBackground),
             contentAlignment = Alignment.Center
         ) {
             CircularProgressIndicator(color = PrimaryOrange)
@@ -103,19 +120,11 @@ fun GymDetailsScreen(
     val gym = uiState.gym
     if (gym == null) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MainBackground)
-                .padding(24.dp),
+            modifier = Modifier.fillMaxSize().background(MainBackground).padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Text(
-                text = "Gym not found.",
-                color = PrimaryText,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold
-            )
+            Text(text = "Gym not found.", color = PrimaryText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Spacer(modifier = Modifier.height(16.dp))
             PrimaryButton(text = "Go Back", onClick = onBackClick)
         }
@@ -157,20 +166,60 @@ fun GymDetailsScreen(
                 fontWeight = FontWeight.Bold
             )
 
-            IconButton(
-                onClick = {
-                    Toast.makeText(context, "Favorites feature coming in Part 3!", Toast.LENGTH_SHORT).show()
-                },
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(CardBackground)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.FavoriteBorder,
-                    contentDescription = "Favorite",
-                    tint = PrimaryOrange
-                )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(
+                    onClick = {
+                        favoritesViewModel.toggleFavorite(gym.id)
+                        val msg = if (isFav) "Removed from Favorites." else "Added to Favorites."
+                        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                    },
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(CardBackground)
+                ) {
+                    Icon(
+                        imageVector = if (isFav) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                        contentDescription = "Favorite",
+                        tint = PrimaryOrange
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(8.dp))
+
+                // Overflow Menu (Edit & Delete)
+                Box {
+                    IconButton(
+                        onClick = { isMenuExpanded = true },
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(CardBackground)
+                    ) {
+                        Icon(imageVector = Icons.Default.MoreVert, contentDescription = "Menu", tint = PrimaryText)
+                    }
+
+                    DropdownMenu(
+                        expanded = isMenuExpanded,
+                        onDismissRequest = { isMenuExpanded = false },
+                        modifier = Modifier.background(SecondaryBackground)
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text("Edit Gym", color = PrimaryText) },
+                            onClick = {
+                                isMenuExpanded = false
+                                onEditClick(gym.id)
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Delete Gym", color = Color.Red) },
+                            onClick = {
+                                isMenuExpanded = false
+                                showDeleteConfirmDialog = true
+                            }
+                        )
+                    }
+                }
             }
         }
 
@@ -192,10 +241,8 @@ fun GymDetailsScreen(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        // Gym Title & Price Header Row
-        Column(
-            modifier = Modifier.padding(horizontal = 20.dp)
-        ) {
+        // Title & Price Header Row
+        Column(modifier = Modifier.padding(horizontal = 20.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -208,74 +255,41 @@ fun GymDetailsScreen(
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f)
                 )
-                Column(
-                    horizontalAlignment = Alignment.End
-                ) {
+                Column(horizontalAlignment = Alignment.End) {
                     Text(
                         text = CurrencyFormatter.formatMonthlyPrice(gym.monthlyPrice),
                         color = PrimaryOrange,
                         fontSize = 24.sp,
                         fontWeight = FontWeight.Black
                     )
-                    Text(
-                        text = "per month • CAD",
-                        color = SecondaryText,
-                        fontSize = 11.sp
-                    )
+                    Text(text = "per month • CAD", color = SecondaryText, fontSize = 11.sp)
                 }
             }
 
             Spacer(modifier = Modifier.height(6.dp))
 
             // Rating & Reviews
-            Row(
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Star,
-                    contentDescription = "Rating",
-                    tint = PrimaryOrange,
-                    modifier = Modifier.size(16.dp)
-                )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(imageVector = Icons.Default.Star, contentDescription = "Rating", tint = PrimaryOrange, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text(
-                    text = "${gym.rating}",
-                    color = PrimaryText,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                Text(text = "${gym.rating}", color = PrimaryText, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 Spacer(modifier = Modifier.width(4.dp))
-                Text(
-                    text = "(${gym.reviewCount} reviews)",
-                    color = SecondaryText,
-                    fontSize = 13.sp
-                )
+                Text(text = "(${gym.reviewCount} reviews)", color = SecondaryText, fontSize = 13.sp)
             }
 
             Spacer(modifier = Modifier.height(6.dp))
 
             // Address
-            Row(
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = Icons.Default.LocationOn,
-                    contentDescription = "Address",
-                    tint = SecondaryText,
-                    modifier = Modifier.size(16.dp)
-                )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(imageVector = Icons.Default.LocationOn, contentDescription = "Address", tint = SecondaryText, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text(
-                    text = gym.address,
-                    color = SecondaryText,
-                    fontSize = 13.sp
-                )
+                Text(text = gym.address, color = SecondaryText, fontSize = 13.sp)
             }
         }
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        // Tab Navigation (Overview, Membership, Reviews)
+        // Tabs
         val tabs = listOf("Overview", "Membership", "Reviews")
         TabRow(
             selectedTabIndex = uiState.selectedTab,
@@ -287,9 +301,7 @@ fun GymDetailsScreen(
                     color = PrimaryOrange
                 )
             },
-            modifier = Modifier
-                .padding(horizontal = 20.dp)
-                .clip(RoundedCornerShape(12.dp))
+            modifier = Modifier.padding(horizontal = 20.dp).clip(RoundedCornerShape(12.dp))
         ) {
             tabs.forEachIndexed { index, title ->
                 Tab(
@@ -310,34 +322,16 @@ fun GymDetailsScreen(
         Spacer(modifier = Modifier.height(20.dp))
 
         // Tab Content
-        Column(
-            modifier = Modifier.padding(horizontal = 20.dp)
-        ) {
+        Column(modifier = Modifier.padding(horizontal = 20.dp)) {
             when (uiState.selectedTab) {
                 0 -> {
-                    // Overview Tab
-                    Text(
-                        text = "About the gym",
-                        color = PrimaryText,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Text(text = "About the gym", color = PrimaryText, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = gym.description,
-                        color = SecondaryText,
-                        fontSize = 14.sp,
-                        lineHeight = 22.sp
-                    )
+                    Text(text = gym.description, color = SecondaryText, fontSize = 14.sp, lineHeight = 22.sp)
 
                     Spacer(modifier = Modifier.height(24.dp))
 
-                    Text(
-                        text = "Facilities",
-                        color = PrimaryText,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Text(text = "Facilities", color = PrimaryText, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Spacer(modifier = Modifier.height(12.dp))
 
                     FlowRow(
@@ -358,12 +352,7 @@ fun GymDetailsScreen(
 
                     Spacer(modifier = Modifier.height(24.dp))
 
-                    Text(
-                        text = "Hours & Contact",
-                        color = PrimaryText,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Text(text = "Hours & Contact", color = PrimaryText, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(text = "Hours: ${gym.openingHours}", color = SecondaryText, fontSize = 14.sp)
                     Text(text = "Phone: ${gym.phone}", color = SecondaryText, fontSize = 14.sp)
@@ -371,13 +360,7 @@ fun GymDetailsScreen(
                 }
 
                 1 -> {
-                    // Membership Tab
-                    Text(
-                        text = "Membership Plans",
-                        color = PrimaryText,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Text(text = "Membership Plans", color = PrimaryText, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Spacer(modifier = Modifier.height(12.dp))
 
                     MembershipCard("Monthly Pass", CurrencyFormatter.formatMonthlyPrice(gym.monthlyPrice), "Billed monthly • No long-term contract")
@@ -388,19 +371,9 @@ fun GymDetailsScreen(
                 }
 
                 2 -> {
-                    // Reviews Tab
-                    Text(
-                        text = "Demonstration Reviews",
-                        color = PrimaryText,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Text(text = "Demonstration Reviews", color = PrimaryText, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "Sample community feedback for ${gym.name}",
-                        color = SecondaryText,
-                        fontSize = 13.sp
-                    )
+                    Text(text = "Sample community feedback for ${gym.name}", color = SecondaryText, fontSize = 13.sp)
                     Spacer(modifier = Modifier.height(16.dp))
 
                     ReviewCard("Alex M.", 5, "Amazing equipment and clean facilities! Staff is super friendly.")
@@ -416,14 +389,44 @@ fun GymDetailsScreen(
         PrimaryButton(
             text = "Compare Gym",
             onClick = {
-                Toast.makeText(context, "Gym comparison matrix feature coming in Part 4!", Toast.LENGTH_SHORT).show()
+                val added = compareViewModel.addGymToCompare(gym.id)
+                val msg = if (added) "Gym added to comparison!" else "Check Compare tab to view comparison."
+                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
             },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp)
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)
         )
 
         Spacer(modifier = Modifier.height(40.dp))
+    }
+
+    // Delete Confirmation Dialog
+    if (showDeleteConfirmDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirmDialog = false },
+            title = { Text("Delete Gym?") },
+            text = { Text("Are you sure you want to delete ${gym.name}? This action cannot be undone.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDeleteConfirmDialog = false
+                        viewModel.deleteGym(gym.id) {
+                            Toast.makeText(context, "Gym deleted successfully.", Toast.LENGTH_SHORT).show()
+                            onBackClick()
+                        }
+                    }
+                ) {
+                    Text("Delete", color = Color.Red, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirmDialog = false }) {
+                    Text("Cancel", color = PrimaryText)
+                }
+            },
+            containerColor = SecondaryBackground,
+            titleContentColor = PrimaryText,
+            textContentColor = SecondaryText
+        )
     }
 }
 
@@ -452,9 +455,7 @@ fun MembershipCard(title: String, price: String, subtitle: String) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {

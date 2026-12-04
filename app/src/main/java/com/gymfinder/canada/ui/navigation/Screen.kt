@@ -10,6 +10,11 @@ sealed class Screen(val route: String) {
         fun createRoute(gymId: String) = "gym_details/$gymId"
     }
     object CitySelection : Screen("city_selection")
+    object AddGym : Screen("add_gym")
+    object EditGym : Screen("edit_gym/{gymId}") {
+        fun createRoute(gymId: String) = "edit_gym/$gymId"
+    }
+    object Settings : Screen("settings")
     object Compare : Screen("compare")
     object Favorites : Screen("favorites")
 }

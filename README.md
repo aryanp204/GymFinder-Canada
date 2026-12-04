@@ -15,16 +15,18 @@ An Android mobile application built with Kotlin and Jetpack Compose for finding,
 
 ---
 
-## 🚀 Milestone 2 Overview — Gym Discovery & Room Database Integration
+## 🚀 Milestone 3 Overview — Gym Management, Favorites, Comparison & Settings
 
-Milestone 2 extends the application with full local SQLite persistence using **Room Database**, real-time search, multi-facility filtering, sorting, city selection across 12 Canadian metropolitan areas, and comprehensive gym details.
+Milestone 3 completes approximately **80% of overall application functionality** by implementing full Room SQLite database CRUD operations, persistent favorites, side-by-side 2-gym comparison, Jetpack Preferences DataStore, Settings, theme switching (Dark, Light, System), form validation, and database migration (v1 -> v2).
 
 ### 🏛️ Architecture & Technologies
 - **UI Framework**: Jetpack Compose with Material Design 3
-- **Local Persistence**: Room SQLite Database with Flow observing queries
+- **Local Persistence**: Room SQLite Database v2 with Migration (v1 -> v2)
+- **Preferences**: Jetpack Preferences DataStore
 - **Architecture**: MVVM with Repository Pattern
 - **State Management**: ViewModel, StateFlow, Coroutines
 - **Navigation**: Navigation Compose
+- **Validation**: Kotlin Domain Form Validation
 - **Language**: Kotlin 2.2.10
 - **Min SDK**: API 26 (Android 8.0+)
 
@@ -46,64 +48,68 @@ Milestone 2 extends the application with full local SQLite persistence using **R
 11. **Vancouver, British Columbia**
 12. **Calgary, Alberta**
 
-### Seed Database
-- **Total Records**: **96 fictional gyms** (Exactly 8 gyms per city across all 12 cities).
-- **Atomic Seeding**: Seeding executes once on initial database creation via `RoomDatabase.Callback`.
-- **Offline Support**: Full database browsing works completely offline without network dependency.
-
-#### Toronto Featured Gyms (Figma Reference Data)
-| Gym Name | Monthly Price | Rating | Reviews | Category |
-|---|---:|---:|---:|---|
-| **IronPeak Fitness** | CAD $39.99 | 4.8 | 230 | Strength Training |
-| **UrbanFit Studio** | CAD $44.99 | 4.6 | 197 | Boutique Studio |
-| **EliteCore Athletics** | CAD $49.99 | 4.7 | 165 | Performance Training |
-| **NorthStar Training** | CAD $34.99 | 4.5 | 142 | Budget Fitness |
+### Database Seeding & Migration
+- **Seeded Records**: 96 initial fictional gyms (8 gyms per city).
+- **Dynamic CRUD**: Initial seed dataset expands/shrinks dynamically as users create, edit, or delete gyms.
+- **Migration `MIGRATION_1_2`**: Upgrades Room schema from version 1 to 2, adding the `favorites` table with cascade deletion upon gym deletion.
 
 ---
 
-## 📱 Implemented Screens & Features in Part 2
+## 📱 Implemented Screens & Features in Part 3
 
-1. **Database-Driven Home Screen**:
-   - Dynamic featured gyms loaded directly from Room database for the selected city.
-   - City selector card displaying currently selected city and opening City Selection Screen.
-   - Functional search field submitting queries to the Explore Screen.
+1. **Full Gym CRUD Operations**:
+   - **Create**: Add new gyms via orange Floating Action Button on Explore screen.
+   - **Read**: Observe real-time changes across Home, Explore, Details, Favorites, and Comparison screens.
+   - **Update**: Edit existing gym attributes via Gym Details overflow menu.
+   - **Delete**: Delete gym with confirmation dialog, cascading deletion from favorites and comparison.
 
-2. **Explore / Gym List Screen**:
-   - Real-time case-insensitive search by gym name, address, city, category, or facility keywords.
-   - Horizontally scrollable filter chips (`All gyms`, `24/7`, `Pool`, `Training`, `Budget (≤$40)`, `Parking`, `Sauna`).
-   - Multi-option sorting (`Top Rated`, `Price Low to High`, `Price High to Low`, `Name A to Z`).
-   - Dynamic results count ("X gyms found").
-   - Custom empty state card with filter reset.
+2. **Add / Edit Gym Screen (`GymFormScreen`)**:
+   - Reusable form for creation and editing with real-time field validation.
+   - Sections for General Info, Membership Pricing (CAD), Details & Contact, Facilities Checkboxes, and Cover Image Selection.
+   - Inline field error indicators and Toast notifications.
 
-3. **Gym Details Screen**:
-   - Hero photography, gym name, location, monthly membership price in CAD, star rating, and review count.
-   - 3 Functional Tabs:
-     - **Overview**: Gym description, facility badge grid (24/7, Parking, Pool, Sauna, Training, Classes, Wi-Fi, Showers, Women Only), opening hours, and contact details.
-     - **Membership**: Monthly pass, annual plan, and joining fee cards formatted in CAD.
-     - **Reviews**: Demonstration community feedback.
-   - Compare Gym button placeholder ("Comparison feature coming in Part 4!").
+3. **Persistent Favorites (`FavoritesScreen`)**:
+   - `favorites` table foreign-key linked to `gyms`.
+   - Heart icons activated across Home, Explore, Details, and Favorites screens.
+   - Saved gyms list across all Canadian cities with search, removal, and empty state.
 
-4. **City Selection Screen**:
-   - Search bar filtering all 12 Canadian cities.
-   - City list rows showing city name, province, number of available gyms (8 gyms per city), and orange selected highlight.
-   - Updates `SharedCityViewModel` state across Home and Explore screens.
+4. **Side-by-Side 2-Gym Comparison (`CompareScreen`)**:
+   - Compare up to two distinct gyms side-by-side.
+   - Slot selection cards with gym picker dialog searching all database records.
+   - Comprehensive comparison matrix highlighting lower prices in green/orange and facility availability checkmarks.
+
+5. **Settings Screen (`SettingsScreen`)**:
+   - Accessible via Settings gear icon in Home Screen header.
+   - Theme mode selection (Dark, Light, System Default).
+   - Location manager with persistent city selection via DataStore.
+   - App info, group member details, academic disclaimer, and cloud sync status notice.
+
+6. **Jetpack DataStore Preferences**:
+   - Persists selected theme mode (`DARK`, `LIGHT`, `SYSTEM`) and selected city ID (`selectedCityId`) across app restarts.
+
+7. **Multi-Theme Support (Dark, Light, System)**:
+   - Dynamic theme switching between dark fitness aesthetic (`#0B0F14`) and high-contrast light theme (`#F5F7FA`).
 
 ---
 
 ## 🧪 Testing & Verification
 
-- **Unit Tests**: `ExploreSearchFilterTest` — **8 passed, 0 failed**. Verifies search, facility filter combinations, budget criteria, and sorting algorithms.
-- **DAO Instrumentation Test**: `GymDaoTest` — Verifies Room database creation, 96 gym seed insertion, city queries, and featured gym filtering.
+- **Unit Tests**:
+  - `ExploreSearchFilterTest`: 8 tests passed.
+  - `GymFormValidatorTest`: 6 tests passed (validates name, address, description, prices, ratings, email, phone).
+  - `CompareLogicTest`: 4 tests passed (slot allocation, duplicate prevention, slot clearing).
+  - **Total Unit Tests**: **18 passed, 0 failed**.
+- **Room Instrumentation Tests**:
+  - `GymDatabaseMigrationTest`: Verifies Migration (v1 -> v2), favorite cascade deletion, and CRUD operations.
 - **Build Verification**: `app:assembleDebug` — **BUILD SUCCESSFUL**.
 
 ---
 
 ## ⚠️ Demonstration Data Disclaimer
-All gym names, addresses, phone numbers, email addresses, ratings, prices, and reviews are fictional demonstration records created for educational course evaluation purposes.
+GymFinder Canada is an academic demonstration application. Gym listings, membership prices, ratings, contact details, and reviews are fictional and provided for educational purposes only.
 
 ---
 
-## 🔮 Roadmap & Next Milestones
+## 🔮 Roadmap — Milestone 4
 
-- **Part 3 (Milestone 3)**: Persistent Favorites, Add/Edit Gym forms, DataStore preferences, Settings, and Gym Management.
-- **Part 4 (Milestone 4)**: Live weather integration (Open-Meteo REST API), Firebase Cloud sync, Side-by-side Gym Comparison matrix, and final polish.
+- **Part 4 (Milestone 4)**: Firebase Cloud Firestore synchronization, Firebase Authentication, Retrofit REST API integration (Open-Meteo live weather API), and final integration polish.

@@ -3,12 +3,15 @@ package com.gymfinder.canada.data.repository
 import com.gymfinder.canada.data.local.dao.GymDao
 import com.gymfinder.canada.data.mapper.toDomainList
 import com.gymfinder.canada.data.mapper.toDomainModel
+import com.gymfinder.canada.data.mapper.toEntity
 import com.gymfinder.canada.domain.model.Gym
 import com.gymfinder.canada.domain.model.GymFilter
 import com.gymfinder.canada.domain.model.GymSortOption
 import com.gymfinder.canada.domain.repository.GymRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 
 class GymRepositoryImpl(
     private val gymDao: GymDao
@@ -86,5 +89,23 @@ class GymRepositoryImpl(
 
     override fun getTotalGymCount(): Flow<Int> {
         return gymDao.getTotalGymCount()
+    }
+
+    override suspend fun insertGym(gym: Gym) {
+        withContext(Dispatchers.IO) {
+            gymDao.insertGym(gym.toEntity())
+        }
+    }
+
+    override suspend fun updateGym(gym: Gym) {
+        withContext(Dispatchers.IO) {
+            gymDao.updateGym(gym.toEntity())
+        }
+    }
+
+    override suspend fun deleteGym(id: String) {
+        withContext(Dispatchers.IO) {
+            gymDao.deleteGymById(id)
+        }
     }
 }
